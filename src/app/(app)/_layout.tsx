@@ -1,10 +1,11 @@
 import * as Network from "expo-network";
 import Native from "harmoni-player";
 import { kv } from "@/lib/storage";
+import { router } from "expo-router";
 import { Tabs } from "expo-router/js-tabs";
 import { BlurTargetView } from "expo-blur";
 import { useEffect, useRef, type ComponentRef } from "react";
-import { View } from "react-native";
+import { Platform, View } from "react-native";
 import Animated, { interpolate, useAnimatedStyle } from "react-native-reanimated";
 
 import { link, useLinkPref } from "@/link/link";
@@ -14,6 +15,7 @@ import { sheetProgress } from "@/shell/sheet";
 import "@/player/remoteSession";
 import { NowPlaying } from "@/now-playing/NowPlaying";
 import { useLibrary } from "@/state/library";
+import { usePrefs } from "@/settings/prefs";
 import { useSession } from "@/state/session";
 import { toast } from "@/ui/overlays";
 import { colors } from "@/ui/theme";
@@ -30,8 +32,14 @@ export default function AppLayout() {
   useEffect(() => {
     Native.setSmooth(kv.get("settings.smoothPause", true));
     Native.setCrossfade(kv.get("settings.crossfade", 0));
+    if (Platform.OS === "ios") Native.setPref("bassMeter", kv.get("settings.bassBackdrop", true));
     restorePlayer();
     refreshMe();
+    // Settings › Look & feel › Open on.
+    const { openOn } = usePrefs.getState();
+    const tab = openOn === "last" ? kv.get<string>("lastTab", "(home)") : `(${openOn})`;
+    if (tab === "(search)") router.navigate("/search");
+    else if (tab === "(library)") router.navigate("/library" as never);
     useLibrary.getState().load();
     useDownloads.getState().load();
     flushPendingListens();
